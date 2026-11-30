@@ -92,6 +92,12 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 	if !strings.Contains(projects[0].Body, "topic index") {
 		t.Fatalf("riksdagskollen body missing topic index: %s", projects[0].Body)
 	}
+	if !strings.Contains(projects[0].Body, "Upcoming decisions") || !strings.Contains(projects[0].Body, "For schools") {
+		t.Fatalf("riksdagskollen body missing upcoming decisions or schools section: %s", projects[0].Body)
+	}
+	if projects[0].Name != "Riksdagsloggen" || projects[0].LiveURL == nil || *projects[0].LiveURL != "https://riksdagsloggen.se" {
+		t.Fatalf("riksdagskollen name/live URL = %q / %v", projects[0].Name, projects[0].LiveURL)
+	}
 	if _, err := repo.ProjectBySlug(ctx, "warehouse"); !errors.Is(err, ports.ErrNotFound) {
 		t.Fatalf("warehouse must not be featured: %v", err)
 	}
@@ -251,6 +257,20 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	assertPaperTrading(t, projects[2], paperTradingLibrary251)
 
 	if err := m.Steps(-1); err != nil {
+		t.Fatalf("down from the upcoming decisions copy: %v", err)
+	}
+	projects, err = repo.Projects(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(projects[0].Body, "Upcoming decisions") || !strings.Contains(projects[0].Body, "topic index") {
+		t.Fatalf("000011 down did not restore the 000010 riksdagskollen body: %s", projects[0].Body)
+	}
+	if projects[0].Name != "Riksdagskollen" || projects[0].LiveURL == nil || *projects[0].LiveURL != "https://sdt.runevibe.se" {
+		t.Fatalf("000011 down did not restore name/live URL: %q / %v", projects[0].Name, projects[0].LiveURL)
+	}
+
+	if err := m.Steps(-1); err != nil {
 		t.Fatalf("down from the topic index copy: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -327,7 +347,7 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	assertPaperTrading(t, projects[2], paperTradingMint)
 
-	if err := m.Steps(7); err != nil {
+	if err := m.Steps(8); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
