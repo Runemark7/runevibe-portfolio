@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const projects = [
-  { slug: "riksdagskollen", name: "Riksdagskollen", kind: "flagship" },
+  { slug: "riksdagskollen", name: "Riksdagsloggen", kind: "flagship" },
   { slug: "dealradar", name: "DealRadar", kind: "main" },
   { slug: "paper-trading-bot", name: "Paper Trading Bot", kind: "standard" },
   { slug: "halmstad-homes", name: "Halmstad homes map", kind: "smaller" },

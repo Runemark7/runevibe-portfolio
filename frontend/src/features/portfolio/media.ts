@@ -22,12 +22,12 @@ const MEDIA: Record<string, ProjectMedia> = {
     primary: {
       ...responsive("riksdagskollen", 1440, 900),
       path: "/",
-      alt: "Riksdagskollen home page: the question of what parliament decides and whether it keeps its promises, followed by a list of upcoming committee reports.",
+      alt: "Riksdagsloggen home page: the question of what parliament decides and whether it keeps its promises, followed by a list of upcoming committee reports.",
     },
     secondary: {
       ...responsive("riksdagskollen-parties", 1440, 900),
       path: "/parties",
-      alt: "Riksdagskollen party page: each party with its stated goals and topic tags, next to how it voted.",
+      alt: "Riksdagsloggen party page: each party with its stated goals and topic tags, next to how it voted.",
     },
   },
   dealradar: { kind: "schematic" },

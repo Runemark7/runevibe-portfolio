@@ -7,13 +7,13 @@ import { Hero, ProjectList, SkillMatrix } from "./content";
 const projects: Project[] = [
   {
     slug: "riksdagskollen",
-    name: "Riksdagskollen",
+    name: "Riksdagsloggen",
     summary: "Civic transparency site",
     body: "One.\n\nTwo.",
     kind: "flagship",
     visibility: "public",
     sortOrder: 1,
-    liveUrl: "https://sdt.runevibe.se",
+    liveUrl: "https://riksdagsloggen.se",
     repoUrl: "https://github.com/Runemark7/swedish-democratic-tracker",
     credit: null,
     facts: [{ label: "Individual member votes", value: "3,957,311 as of 2026-10-24 (about 4 million)" }],
@@ -43,7 +43,7 @@ const skills: Skill[] = [
     projectCount: 2,
     usedOften: true,
     usages: [
-      { projectSlug: "riksdagskollen", projectName: "Riksdagskollen" },
+      { projectSlug: "riksdagskollen", projectName: "Riksdagsloggen" },
       { projectSlug: "dealradar", projectName: "DealRadar" },
     ],
   },
@@ -95,9 +95,9 @@ describe("Hero", () => {
 
     const glance = screen.getByRole("complementary", { name: "At a glance" });
     expect(within(glance).getByText("Public deployments").nextSibling).toHaveTextContent("01");
-    expect(within(glance).getByRole("link", { name: /sdt\.runevibe\.se/ })).toHaveAttribute(
+    expect(within(glance).getByRole("link", { name: /riksdagsloggen\.se/ })).toHaveAttribute(
       "href",
-      "https://sdt.runevibe.se",
+      "https://riksdagsloggen.se",
     );
   });
 });
@@ -111,7 +111,7 @@ describe("ProjectList", () => {
     );
 
     const articles = screen.getAllByRole("article");
-    expect(articles[0]).toHaveAccessibleName("Riksdagskollen");
+    expect(articles[0]).toHaveAccessibleName("Riksdagsloggen");
     expect(articles[1]).toHaveAccessibleName("DealRadar");
     expect(within(articles[0]).getByRole("link", { name: /Repository/ })).toHaveAttribute(
       "href",
@@ -122,7 +122,7 @@ describe("ProjectList", () => {
     expect(within(articles[1]).getByText("No public deployment")).toBeInTheDocument();
     const votes = within(articles[0]).getByText("Individual member votes").nextSibling;
     expect(votes).toHaveTextContent("3,957,311 as of 2026-10-24 (about 4 million)");
-    expect(within(articles[0]).getByRole("img", { name: /Riksdagskollen home page/ })).toBeInTheDocument();
+    expect(within(articles[0]).getByRole("img", { name: /Riksdagsloggen home page/ })).toBeInTheDocument();
     expect(within(articles[1]).queryByRole("img")).toBeNull();
     expect(within(articles[1]).getByText(/DealRadar is private and has no public deployment/)).toBeInTheDocument();
   });
@@ -140,7 +140,7 @@ describe("SkillMatrix", () => {
     expect(within(often).queryByText("Arch Linux")).toBeNull();
     expect(screen.getByText("Daily driver")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 4, name: "Languages" })).toBeInTheDocument();
-    expect(screen.getByText("Used in 2 of 2 projects: Riksdagskollen, DealRadar.")).toBeInTheDocument();
+    expect(screen.getByText("Used in 2 of 2 projects: Riksdagsloggen, DealRadar.")).toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByText(/%/)).toBeNull();
   });
