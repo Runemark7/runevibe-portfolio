@@ -43,7 +43,7 @@ func (f fakeReader) Infra(context.Context) ([]domain.InfraNote, error) { return 
 
 func TestListProjectsOmitsPrivateRepoAndKeepsOrder(t *testing.T) {
 	repo := "https://github.com/Runemark7/swedish-democratic-tracker"
-	live := "https://sdt.runevibe.se"
+	live := "https://riksdagsloggen.se"
 	h := NewHandler(service.NewPortfolio(fakeReader{
 		projects: []domain.Project{
 			{
@@ -51,7 +51,7 @@ func TestListProjectsOmitsPrivateRepoAndKeepsOrder(t *testing.T) {
 				Kind: domain.KindMain, Visibility: domain.VisibilityPrivate, SortOrder: 2,
 			},
 			{
-				Slug: "riksdagskollen", Name: "Riksdagskollen", Summary: "flagship", Body: "b",
+				Slug: "riksdagskollen", Name: "Riksdagsloggen", Summary: "flagship", Body: "b",
 				Kind: domain.KindFlagship, Visibility: domain.VisibilityPublic, SortOrder: 1,
 				LiveURL: &live, RepoURL: &repo,
 				Facts: []domain.Fact{{Label: "Individual member votes", Value: "3,957,311 as of 2026-10-24 (about 4 million)"}},
@@ -104,7 +104,7 @@ func TestSkillsExposeDerivedProficiency(t *testing.T) {
 	h := NewHandler(service.NewPortfolio(fakeReader{
 		skills: []domain.Skill{
 			{Slug: "go", Name: "Go", Basis: domain.BasisProjects, SortOrder: 1, Usages: []domain.Usage{
-				{ProjectSlug: "riksdagskollen", ProjectName: "Riksdagskollen"},
+				{ProjectSlug: "riksdagskollen", ProjectName: "Riksdagsloggen"},
 				{ProjectSlug: "dealradar", ProjectName: "DealRadar"},
 			}},
 			{Slug: "arch", Name: "Arch Linux", Basis: domain.BasisDailyDriver, SortOrder: 2},

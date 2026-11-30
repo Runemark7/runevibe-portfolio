@@ -6,7 +6,7 @@ func TestProjectValidate(t *testing.T) {
 	repo := "https://github.com/Runemark7/swedish-democratic-tracker"
 	ok := Project{
 		Slug:       "riksdagskollen",
-		Name:       "Riksdagskollen",
+		Name:       "Riksdagsloggen",
 		Kind:       KindFlagship,
 		Visibility: VisibilityPublic,
 		SortOrder:  1,

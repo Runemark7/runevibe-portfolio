@@ -108,6 +108,9 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 	if strings.Contains(strings.ToLower(profile.Summary), "pixel-art") {
 		t.Fatalf("profile still mentions warehouse: %s", profile.Summary)
 	}
+	if !strings.Contains(profile.Summary, "Featured here: Riksdagsloggen,") || strings.Contains(profile.Summary, "Riksdagskollen") {
+		t.Fatalf("profile summary does not name Riksdagsloggen: %s", profile.Summary)
+	}
 
 	skills, err := repo.Skills(ctx)
 	if err != nil {
@@ -257,6 +260,24 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	assertPaperTrading(t, projects[2], paperTradingLibrary251)
 
 	if err := m.Steps(-1); err != nil {
+		t.Fatalf("down from the Riksdagsloggen profile summary: %v", err)
+	}
+	profile, err := repo.Profile(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(profile.Summary, "Featured here: Riksdagskollen,") {
+		t.Fatalf("000012 down did not restore the 000003 profile summary: %s", profile.Summary)
+	}
+	projects, err = repo.Projects(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if projects[0].Name != "Riksdagsloggen" {
+		t.Fatalf("000012 down changed the project name: %q", projects[0].Name)
+	}
+
+	if err := m.Steps(-1); err != nil {
 		t.Fatalf("down from the upcoming decisions copy: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -347,7 +368,7 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	assertPaperTrading(t, projects[2], paperTradingMint)
 
-	if err := m.Steps(8); err != nil {
+	if err := m.Steps(9); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -357,6 +378,13 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	assertPaperTrading(t, projects[2], paperTradingLibrary251)
 	if projects[0].Facts[0].Value != "3,957,311 as of 2026-10-24 (about 4 million)" {
 		t.Fatalf("riksdag fact changed: %+v", projects[0].Facts)
+	}
+	profile, err = repo.Profile(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(profile.Summary, "Featured here: Riksdagsloggen,") {
+		t.Fatalf("up did not restore the Riksdagsloggen profile summary: %s", profile.Summary)
 	}
 }
 
