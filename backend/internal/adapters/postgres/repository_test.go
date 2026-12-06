@@ -95,6 +95,9 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 	if !strings.Contains(projects[0].Body, "Upcoming decisions") || !strings.Contains(projects[0].Body, "For schools") {
 		t.Fatalf("riksdagskollen body missing upcoming decisions or schools section: %s", projects[0].Body)
 	}
+	if !strings.Contains(projects[0].Body, "/rambeslutet") || !strings.Contains(projects[0].Body, "FiU1") {
+		t.Fatalf("riksdagskollen body missing the budget framework page: %s", projects[0].Body)
+	}
 	if projects[0].Name != "Riksdagsloggen" || projects[0].LiveURL == nil || *projects[0].LiveURL != "https://riksdagsloggen.se" {
 		t.Fatalf("riksdagskollen name/live URL = %q / %v", projects[0].Name, projects[0].LiveURL)
 	}
@@ -260,6 +263,17 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	assertPaperTrading(t, projects[2], paperTradingLibrary251)
 
 	if err := m.Steps(-1); err != nil {
+		t.Fatalf("down from the budget framework copy: %v", err)
+	}
+	projects, err = repo.Projects(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(projects[0].Body, "/rambeslutet") || !strings.Contains(projects[0].Body, "Upcoming decisions") || !strings.Contains(projects[0].Body, "For schools") {
+		t.Fatalf("000013 down did not restore the 000011 riksdagskollen body: %s", projects[0].Body)
+	}
+
+	if err := m.Steps(-1); err != nil {
 		t.Fatalf("down from the Riksdagsloggen profile summary: %v", err)
 	}
 	profile, err := repo.Profile(ctx)
@@ -368,7 +382,7 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	assertPaperTrading(t, projects[2], paperTradingMint)
 
-	if err := m.Steps(9); err != nil {
+	if err := m.Steps(10); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -385,6 +399,9 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	if !strings.Contains(profile.Summary, "Featured here: Riksdagsloggen,") {
 		t.Fatalf("up did not restore the Riksdagsloggen profile summary: %s", profile.Summary)
+	}
+	if !strings.Contains(projects[0].Body, "/rambeslutet") {
+		t.Fatalf("up did not restore the budget framework copy: %s", projects[0].Body)
 	}
 }
 
