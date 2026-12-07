@@ -74,10 +74,13 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 	if votes != "3,957,311 as of 2026-10-24 (about 4 million)" {
 		t.Fatalf("vote fact = %q", votes)
 	}
+	if got := factValue(projects[0], "Ingestion"); got != ingestionHourly {
+		t.Fatalf("ingestion fact = %q", got)
+	}
 	if strings.Contains(projects[0].Body, "complete history") {
 		t.Fatal("vote history must not be described as complete")
 	}
-	if !strings.Contains(projects[0].Body, "Ingestion runs daily") || !strings.Contains(projects[0].Body, "freshness alerting") || !strings.Contains(projects[0].Body, "2002/03") {
+	if !strings.Contains(projects[0].Body, "votes sync hourly") || !strings.Contains(projects[0].Body, "within about an hour") || !strings.Contains(projects[0].Body, "rest of ingestion runs daily") || !strings.Contains(projects[0].Body, "freshness alerting") || !strings.Contains(projects[0].Body, "2002/03") {
 		t.Fatalf("riksdagskollen body missing ingestion wording: %s", projects[0].Body)
 	}
 	if !strings.Contains(projects[0].Body, "party comparison") {
@@ -272,6 +275,20 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	assertPaperTrading(t, projects[2], paperTradingLibrary251)
 
 	if err := m.Steps(-1); err != nil {
+		t.Fatalf("down from the hourly sync copy: %v", err)
+	}
+	projects, err = repo.Projects(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(projects[0].Body, "sync hourly") || !strings.Contains(projects[0].Body, "Ingestion runs daily, with automated freshness alerting.") || !strings.Contains(projects[0].Body, "what members said on X") {
+		t.Fatalf("000017 down did not restore the 000016 riksdagskollen body: %s", projects[0].Body)
+	}
+	if got := factValue(projects[0], "Ingestion"); got != ingestionDaily {
+		t.Fatalf("000017 down did not restore the ingestion fact: %q", got)
+	}
+
+	if err := m.Steps(-1); err != nil {
 		t.Fatalf("down from the X statements copy: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -424,7 +441,7 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	assertPaperTrading(t, projects[2], paperTradingMint)
 
-	if err := m.Steps(13); err != nil {
+	if err := m.Steps(14); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -454,6 +471,23 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	if !strings.Contains(projects[0].Body, "what members said on X") {
 		t.Fatalf("up did not restore the X statements copy: %s", projects[0].Body)
 	}
+	if !strings.Contains(projects[0].Body, "votes sync hourly") || factValue(projects[0], "Ingestion") != ingestionHourly {
+		t.Fatalf("up did not restore the hourly sync copy: %s", projects[0].Body)
+	}
+}
+
+const (
+	ingestionDaily  = "Daily, with automated freshness alerting"
+	ingestionHourly = "Hourly for decisions, committee reports (betänkanden), and votes; daily for the rest, with automated freshness alerting"
+)
+
+func factValue(project domain.Project, label string) string {
+	for _, fact := range project.Facts {
+		if fact.Label == label {
+			return fact.Value
+		}
+	}
+	return ""
 }
 
 type paperTradingCopy struct {
