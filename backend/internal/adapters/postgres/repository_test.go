@@ -104,6 +104,9 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 	if !strings.Contains(projects[0].Body, "/euron") || !strings.Contains(projects[0].Body, "neither a Riksdag decision nor a promise") {
 		t.Fatalf("riksdagskollen body missing the Euron fact card: %s", projects[0].Body)
 	}
+	if !strings.Contains(projects[0].Body, "what members said on X") || !strings.Contains(projects[0].Body, "only after the reader clicks") {
+		t.Fatalf("riksdagskollen body missing the X statements copy: %s", projects[0].Body)
+	}
 	if projects[0].Name != "Riksdagsloggen" || projects[0].LiveURL == nil || *projects[0].LiveURL != "https://riksdagsloggen.se" {
 		t.Fatalf("riksdagskollen name/live URL = %q / %v", projects[0].Name, projects[0].LiveURL)
 	}
@@ -269,6 +272,17 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	assertPaperTrading(t, projects[2], paperTradingLibrary251)
 
 	if err := m.Steps(-1); err != nil {
+		t.Fatalf("down from the X statements copy: %v", err)
+	}
+	projects, err = repo.Projects(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(projects[0].Body, "what members said on X") || !strings.Contains(projects[0].Body, "/euron") {
+		t.Fatalf("000016 down did not restore the 000015 riksdagskollen body: %s", projects[0].Body)
+	}
+
+	if err := m.Steps(-1); err != nil {
 		t.Fatalf("down from the Euron copy: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -410,7 +424,7 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	assertPaperTrading(t, projects[2], paperTradingMint)
 
-	if err := m.Steps(12); err != nil {
+	if err := m.Steps(13); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -436,6 +450,9 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	if !strings.Contains(projects[0].Body, "/euron") {
 		t.Fatalf("up did not restore the Euron copy: %s", projects[0].Body)
+	}
+	if !strings.Contains(projects[0].Body, "what members said on X") {
+		t.Fatalf("up did not restore the X statements copy: %s", projects[0].Body)
 	}
 }
 
