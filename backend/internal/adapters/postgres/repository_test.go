@@ -98,6 +98,9 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 	if !strings.Contains(projects[0].Body, "/rambeslutet") || !strings.Contains(projects[0].Body, "FiU1") {
 		t.Fatalf("riksdagskollen body missing the budget framework page: %s", projects[0].Body)
 	}
+	if !strings.Contains(projects[0].Body, "/samhallsproblem") || !strings.Contains(projects[0].Body, "no verdicts") {
+		t.Fatalf("riksdagskollen body missing the Samhällsproblem section: %s", projects[0].Body)
+	}
 	if projects[0].Name != "Riksdagsloggen" || projects[0].LiveURL == nil || *projects[0].LiveURL != "https://riksdagsloggen.se" {
 		t.Fatalf("riksdagskollen name/live URL = %q / %v", projects[0].Name, projects[0].LiveURL)
 	}
@@ -263,6 +266,17 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	assertPaperTrading(t, projects[2], paperTradingLibrary251)
 
 	if err := m.Steps(-1); err != nil {
+		t.Fatalf("down from the Samhällsproblem copy: %v", err)
+	}
+	projects, err = repo.Projects(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(projects[0].Body, "/samhallsproblem") || !strings.Contains(projects[0].Body, "/rambeslutet") {
+		t.Fatalf("000014 down did not restore the 000013 riksdagskollen body: %s", projects[0].Body)
+	}
+
+	if err := m.Steps(-1); err != nil {
 		t.Fatalf("down from the budget framework copy: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -382,7 +396,7 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	assertPaperTrading(t, projects[2], paperTradingMint)
 
-	if err := m.Steps(10); err != nil {
+	if err := m.Steps(11); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -402,6 +416,9 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	if !strings.Contains(projects[0].Body, "/rambeslutet") {
 		t.Fatalf("up did not restore the budget framework copy: %s", projects[0].Body)
+	}
+	if !strings.Contains(projects[0].Body, "/samhallsproblem") {
+		t.Fatalf("up did not restore the Samhällsproblem copy: %s", projects[0].Body)
 	}
 }
 
