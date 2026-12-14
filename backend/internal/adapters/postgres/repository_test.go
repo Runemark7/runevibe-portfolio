@@ -275,6 +275,17 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	assertPaperTrading(t, projects[2], paperTradingLibrary251)
 
 	if err := m.Steps(-1); err != nil {
+		t.Fatalf("down from the hottest questions copy: %v", err)
+	}
+	projects, err = repo.Projects(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(projects[0].Body, "/hetaste-fragorna") || strings.Contains(projects[0].Body, "/elskatt") || !strings.Contains(projects[0].Body, "votes sync hourly") {
+		t.Fatalf("000018 down did not restore the 000017 riksdagskollen body: %s", projects[0].Body)
+	}
+
+	if err := m.Steps(-1); err != nil {
 		t.Fatalf("down from the hourly sync copy: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -441,7 +452,7 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	assertPaperTrading(t, projects[2], paperTradingMint)
 
-	if err := m.Steps(14); err != nil {
+	if err := m.Steps(15); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -473,6 +484,11 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	if !strings.Contains(projects[0].Body, "votes sync hourly") || factValue(projects[0], "Ingestion") != ingestionHourly {
 		t.Fatalf("up did not restore the hourly sync copy: %s", projects[0].Body)
+	}
+	for _, phrase := range []string{"/hetaste-fragorna", "/regeringen/forlorade-voteringar", "/elskatt", "/uppdrag", "/data", "Precomputed party tallies"} {
+		if !strings.Contains(projects[0].Body, phrase) {
+			t.Fatalf("up did not restore %q: %s", phrase, projects[0].Body)
+		}
 	}
 }
 
