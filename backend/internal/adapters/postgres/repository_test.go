@@ -110,6 +110,11 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 	if !strings.Contains(projects[0].Body, "what members said on X") || !strings.Contains(projects[0].Body, "only after the reader clicks") {
 		t.Fatalf("riksdagskollen body missing the X statements copy: %s", projects[0].Body)
 	}
+	for _, phrase := range []string{"/tidslinje/elskatt", "1993 to 2027", "Skatteverket", "Nord Pool", "ME0002", "/utskottsinitiativ", "Okabe–Ito", "/hetaste-fragorna/<slug>", "never calls Riksdagen live", "holds no AI API key"} {
+		if !strings.Contains(projects[0].Body, phrase) {
+			t.Fatalf("riksdagskollen body missing %q: %s", phrase, projects[0].Body)
+		}
+	}
 	if projects[0].Name != "Riksdagsloggen" || projects[0].LiveURL == nil || *projects[0].LiveURL != "https://riksdagsloggen.se" {
 		t.Fatalf("riksdagskollen name/live URL = %q / %v", projects[0].Name, projects[0].LiveURL)
 	}
@@ -273,6 +278,17 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertPaperTrading(t, projects[2], paperTradingLibrary251)
+
+	if err := m.Steps(-1); err != nil {
+		t.Fatalf("down from the timelines and chamber copy: %v", err)
+	}
+	projects, err = repo.Projects(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(projects[0].Body, "/tidslinje/elskatt") || strings.Contains(projects[0].Body, "Okabe–Ito") || strings.Contains(projects[0].Body, "ME0002") || !strings.Contains(projects[0].Body, "/hetaste-fragorna") || !strings.Contains(projects[0].Body, "/elskatt") {
+		t.Fatalf("000019 down did not restore the 000018 riksdagskollen body: %s", projects[0].Body)
+	}
 
 	if err := m.Steps(-1); err != nil {
 		t.Fatalf("down from the hottest questions copy: %v", err)
@@ -452,7 +468,7 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	assertPaperTrading(t, projects[2], paperTradingMint)
 
-	if err := m.Steps(15); err != nil {
+	if err := m.Steps(16); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -486,6 +502,11 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 		t.Fatalf("up did not restore the hourly sync copy: %s", projects[0].Body)
 	}
 	for _, phrase := range []string{"/hetaste-fragorna", "/regeringen/forlorade-voteringar", "/elskatt", "/uppdrag", "/data", "Precomputed party tallies"} {
+		if !strings.Contains(projects[0].Body, phrase) {
+			t.Fatalf("up did not restore %q: %s", phrase, projects[0].Body)
+		}
+	}
+	for _, phrase := range []string{"/tidslinje/elskatt", "1993 to 2027", "Skatteverket", "Nord Pool", "ME0002", "/utskottsinitiativ", "Okabe–Ito", "/hetaste-fragorna/<slug>", "never calls Riksdagen live", "holds no AI API key"} {
 		if !strings.Contains(projects[0].Body, phrase) {
 			t.Fatalf("up did not restore %q: %s", phrase, projects[0].Body)
 		}
