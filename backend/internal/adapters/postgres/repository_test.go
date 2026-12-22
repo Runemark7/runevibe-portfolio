@@ -30,7 +30,7 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 	if len(projects) != 4 {
 		t.Fatalf("projects = %d, want 4", len(projects))
 	}
-	wantOrder := []string{"riksdagskollen", "dealradar", "paper-trading-bot", "halmstad-homes"}
+	wantOrder := []string{"riksdagskollen", "paper-trading-bot", "dealradar", "halmstad-homes"}
 	for i, slug := range wantOrder {
 		if projects[i].Slug != slug {
 			t.Fatalf("project %d = %s, want %s", i, projects[i].Slug, slug)
@@ -48,22 +48,23 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 	if projects[0].Kind != domain.KindFlagship {
 		t.Fatalf("flagship = %s", projects[0].Kind)
 	}
-	if projects[1].RepoURL != nil || projects[1].LiveURL != nil {
+	if projects[2].RepoURL != nil || projects[2].LiveURL != nil {
 		t.Fatal("DealRadar must not expose a repository or a live URL")
 	}
+	assertDealRadarRetired(t, projects[2])
 	if projects[3].RepoURL != nil {
 		t.Fatal("private projects must not expose a repository URL")
 	}
-	if projects[2].Credit == nil || projects[2].Credit.License != "MIT" {
-		t.Fatalf("paper trading credit: %+v", projects[2].Credit)
+	if projects[1].Credit == nil || projects[1].Credit.License != "MIT" {
+		t.Fatalf("paper trading credit: %+v", projects[1].Credit)
 	}
-	if projects[2].RepoURL == nil || *projects[2].RepoURL != "https://github.com/Runemark7/paper-trading-bot" {
-		t.Fatalf("paper trading repository: %v", projects[2].RepoURL)
+	if projects[1].RepoURL == nil || *projects[1].RepoURL != "https://github.com/Runemark7/paper-trading-bot" {
+		t.Fatalf("paper trading repository: %v", projects[1].RepoURL)
 	}
-	if projects[2].LiveURL == nil || *projects[2].LiveURL != "https://trading.runevibe.se" {
-		t.Fatalf("paper trading live URL: %v", projects[2].LiveURL)
+	if projects[1].LiveURL == nil || *projects[1].LiveURL != "https://trading.runevibe.se" {
+		t.Fatalf("paper trading live URL: %v", projects[1].LiveURL)
 	}
-	assertPaperTrading(t, projects[2], paperTradingLibrary251)
+	assertPaperTrading(t, projects[1], paperTradingLibrary251)
 
 	var votes string
 	for _, fact := range projects[0].Facts {
@@ -128,8 +129,8 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 	if strings.Contains(strings.ToLower(profile.Summary), "pixel-art") {
 		t.Fatalf("profile still mentions warehouse: %s", profile.Summary)
 	}
-	if !strings.Contains(profile.Summary, "Featured here: Riksdagsloggen,") || strings.Contains(profile.Summary, "Riksdagskollen") {
-		t.Fatalf("profile summary does not name Riksdagsloggen: %s", profile.Summary)
+	if profile.Summary != mainProjectSummary {
+		t.Fatalf("profile summary does not frame Riksdagsloggen as the main project: %s", profile.Summary)
 	}
 
 	skills, err := repo.Skills(ctx)
@@ -195,6 +196,7 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 			t.Fatalf("agent %d: %+v", i, agent)
 		}
 	}
+	assertDemocracyTracker(t, workflow.Agents, "Riksdagsloggen")
 	if workflow.Steps[0].Name != "grill-me" || workflow.Steps[5].Name != "pr" {
 		t.Fatalf("steps: %+v", workflow.Steps)
 	}
@@ -259,7 +261,8 @@ func TestRemoveWarehouseMigrationRoundTrip(t *testing.T) {
 	if len(projects) != 4 {
 		t.Fatalf("up left %d projects", len(projects))
 	}
-	assertPaperTrading(t, projects[2], paperTradingLibrary251)
+	assertPaperTrading(t, projects[1], paperTradingLibrary251)
+	assertDealRadarRetired(t, projects[2])
 }
 
 func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
@@ -277,7 +280,36 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertPaperTrading(t, projects[2], paperTradingLibrary251)
+	assertPaperTrading(t, projects[1], paperTradingLibrary251)
+
+	if err := m.Steps(-1); err != nil {
+		t.Fatalf("down from the main project and retired DealRadar copy: %v", err)
+	}
+	projects, err = repo.Projects(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if projects[1].Slug != "dealradar" || projects[1].SortOrder != 2 || projects[1].Kind != domain.KindMain || projects[2].Slug != "paper-trading-bot" || projects[2].SortOrder != 3 {
+		t.Fatalf("000020 down did not restore the project order: %+v", projects)
+	}
+	if projects[1].Summary != "AI-powered deal finder for Blocket.se. Listings are scraped, stored, scored, and notified on. The repository is private." || !strings.Contains(projects[1].Body, "A Go rewrite is in progress") || strings.Contains(projects[1].Body, "retired") {
+		t.Fatalf("000020 down did not restore the DealRadar copy: %q / %s", projects[1].Summary, projects[1].Body)
+	}
+	if factValue(projects[1], "Status") != "" || factValue(projects[1], "Rewrite") != "Go, hexagonal, OpenAPI-first, event bus, React/TypeScript — in progress" || len(projects[1].Facts) != 3 {
+		t.Fatalf("000020 down did not restore the DealRadar facts: %+v", projects[1].Facts)
+	}
+	profile, err := repo.Profile(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if profile.Summary != "I build self-hosted web apps and the specialised AI assistants that work on them. Featured here: Riksdagsloggen, a paper-only trading lab, and private tools for deals and housing." {
+		t.Fatalf("000020 down did not restore the 000012 profile summary: %s", profile.Summary)
+	}
+	workflow, err := repo.Workflow(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertDemocracyTracker(t, workflow.Agents, "Riksdagskollen")
 
 	if err := m.Steps(-1); err != nil {
 		t.Fatalf("down from the timelines and chamber copy: %v", err)
@@ -362,7 +394,7 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	if err := m.Steps(-1); err != nil {
 		t.Fatalf("down from the Riksdagsloggen profile summary: %v", err)
 	}
-	profile, err := repo.Profile(ctx)
+	profile, err = repo.Profile(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -468,14 +500,15 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	assertPaperTrading(t, projects[2], paperTradingMint)
 
-	if err := m.Steps(16); err != nil {
+	if err := m.Steps(17); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertPaperTrading(t, projects[2], paperTradingLibrary251)
+	assertPaperTrading(t, projects[1], paperTradingLibrary251)
+	assertDealRadarRetired(t, projects[2])
 	if projects[0].Facts[0].Value != "3,957,311 as of 2026-10-24 (about 4 million)" {
 		t.Fatalf("riksdag fact changed: %+v", projects[0].Facts)
 	}
@@ -483,9 +516,14 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(profile.Summary, "Featured here: Riksdagsloggen,") {
-		t.Fatalf("up did not restore the Riksdagsloggen profile summary: %s", profile.Summary)
+	if profile.Summary != mainProjectSummary {
+		t.Fatalf("up did not restore the main project profile summary: %s", profile.Summary)
 	}
+	workflow, err = repo.Workflow(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertDemocracyTracker(t, workflow.Agents, "Riksdagsloggen")
 	if !strings.Contains(projects[0].Body, "/rambeslutet") {
 		t.Fatalf("up did not restore the budget framework copy: %s", projects[0].Body)
 	}
@@ -517,6 +555,45 @@ const (
 	ingestionDaily  = "Daily, with automated freshness alerting"
 	ingestionHourly = "Hourly for decisions, committee reports (betänkanden), and votes; daily for the rest, with automated freshness alerting"
 )
+
+const mainProjectSummary = "I build self-hosted web apps and the specialised AI assistants that work on them. My main project is Riksdagsloggen, a civic transparency site for the Swedish parliament. Also featured: a paper-only trading lab, a private homes map, and a retired private deal finder."
+
+func assertDealRadarRetired(t *testing.T, project domain.Project) {
+	t.Helper()
+	if project.Slug != "dealradar" || project.SortOrder != 3 || project.Kind != domain.KindStandard {
+		t.Fatalf("dealradar slot: %s sort=%d kind=%s", project.Slug, project.SortOrder, project.Kind)
+	}
+	if !strings.HasPrefix(project.Summary, "A retired AI-powered deal finder") || !strings.Contains(project.Summary, "were scraped") {
+		t.Fatalf("dealradar summary is not past tense: %s", project.Summary)
+	}
+	if !strings.HasPrefix(project.Body, "DealRadar was an AI-powered deal finder") || !strings.Contains(project.Body, "DealRadar is retired.") {
+		t.Fatalf("dealradar body is not past tense: %s", project.Body)
+	}
+	if got := factValue(project, "Status"); got != "Retired" {
+		t.Fatalf("dealradar status fact = %q", got)
+	}
+	if got := factValue(project, "Rewrite"); got != "Go, hexagonal, OpenAPI-first, event bus, React/TypeScript" {
+		t.Fatalf("dealradar rewrite fact = %q", got)
+	}
+	for _, text := range []string{project.Summary, project.Body, factValue(project, "Rewrite")} {
+		if strings.Contains(text, "in progress") {
+			t.Fatalf("dealradar still says in progress: %s", text)
+		}
+	}
+}
+
+func assertDemocracyTracker(t *testing.T, agents []domain.Agent, name string) {
+	t.Helper()
+	for _, agent := range agents {
+		if agent.Slug == "democracy-tracker" {
+			if agent.Owns != name || agent.Summary != "Owns "+name+"." {
+				t.Fatalf("democracy tracker: %+v", agent)
+			}
+			return
+		}
+	}
+	t.Fatal("democracy tracker agent missing")
+}
 
 func factValue(project domain.Project, label string) string {
 	for _, fact := range project.Facts {
