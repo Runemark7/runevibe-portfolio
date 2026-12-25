@@ -130,7 +130,7 @@ describe("ProjectList", () => {
 
 describe("SkillMatrix", () => {
   it("derives used often from project links and does not render a score", () => {
-    render(
+    const { container } = render(
       <SkillMatrix skills={skills} projects={projects} usedOftenMinProjects={2} />,
     );
 
@@ -140,9 +140,12 @@ describe("SkillMatrix", () => {
     expect(within(often).queryByText("Arch Linux")).toBeNull();
     expect(screen.getByText("Daily driver")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 4, name: "Languages" })).toBeInTheDocument();
-    expect(screen.getByText("Used in 2 of 2 projects: Riksdagsloggen, DealRadar.")).toBeInTheDocument();
+    expect(screen.getByText("Used in Riksdagsloggen, DealRadar.")).toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByText(/%/)).toBeNull();
+    expect(screen.queryByText(/^0\d$/)).toBeNull();
+    expect(screen.queryByText(/square/)).toBeNull();
+    expect(container.querySelector(".rv-heat-cells")).toBeNull();
   });
 });
 
@@ -151,7 +154,7 @@ describe("SkillMatrix focus", () => {
     const { container } = render(
       <SkillMatrix skills={skills} projects={projects} usedOftenMinProjects={2} />,
     );
-    const toggle = screen.getByRole("button", { name: /DealRadar/ });
+    const toggle = screen.getByRole("button", { name: "DealRadar" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     await act(async () => toggle.click());
     expect(toggle).toHaveAttribute("aria-pressed", "true");

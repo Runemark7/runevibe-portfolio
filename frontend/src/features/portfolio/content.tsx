@@ -452,19 +452,16 @@ export function SkillMatrix({
         <div className="rv-heat-legend">
           <h3 className="rv-subhead">By area</h3>
           <p className="rv-note" id="rv-heat-hint">
-            Each square is one project. Pick a project to see what it uses.
+            Pick a project to see what it uses.
           </p>
           <ul className="rv-heat-projects" aria-describedby="rv-heat-hint">
-            {projects.map((project, index) => (
+            {projects.map((project) => (
               <li key={project.slug}>
                 <Toggle
                   pressed={focus === project.slug}
                   onClick={() => setFocus((current) => (current === project.slug ? null : project.slug))}
                 >
-                  <span className="rv-toggle-num" aria-hidden="true">
-                    {pad(index + 1)}
-                  </span>
-                  <span>{project.name}</span>
+                  {project.name}
                 </Toggle>
               </li>
             ))}
@@ -473,48 +470,22 @@ export function SkillMatrix({
         <div className="rv-heat-groups">
           {groups.map((group) => (
             <section key={group.key} className="rv-heat-group" aria-labelledby={`skills-${group.key}`}>
-              <div className="rv-heat-head">
-                <h4 id={`skills-${group.key}`} className="rv-heat-title">
-                  {group.label}
-                </h4>
-                <span className="rv-heat-cols" aria-hidden="true">
-                  {projects.map((project, index) => (
-                    <span key={project.slug} className={focus === project.slug ? "is-focus" : undefined}>
-                      {pad(index + 1)}
-                    </span>
-                  ))}
-                </span>
-              </div>
+              <h4 id={`skills-${group.key}`} className="rv-heat-title">
+                {group.label}
+              </h4>
               <ul className="rv-heat-rows">
                 {group.skills.map((skill) => {
                   const driver = skill.basis === "daily_driver";
                   const usedIn = projects.filter((project) => uses(skill, project.slug)).map((project) => project.name);
                   return (
-                    <li
-                      key={skill.slug}
-                      className={dimmed(skill) ? "rv-heat-row is-dim" : "rv-heat-row"}
-                      style={weightStyle(skill.projectCount, total)}
-                    >
+                    <li key={skill.slug} className={dimmed(skill) ? "rv-heat-row is-dim" : "rv-heat-row"}>
                       <span className="rv-heat-name">{skill.name}</span>
                       {driver ? (
                         <span className="rv-heat-driver">Daily driver</span>
                       ) : (
-                        <>
-                          <span className="rv-heat-cells" aria-hidden="true">
-                            {projects.map((project) => {
-                              const on = uses(skill, project.slug);
-                              const cls = [on ? "is-on" : null, focus === project.slug ? "is-focus" : null]
-                                .filter(Boolean)
-                                .join(" ");
-                              return <span key={project.slug} className={cls || undefined} />;
-                            })}
-                          </span>
-                          <span className="rv-sr">
-                            {usedIn.length > 0
-                              ? `Used in ${usedIn.length} of ${total} projects: ${usedIn.join(", ")}.`
-                              : "Not linked to a featured project."}
-                          </span>
-                        </>
+                        <span className="rv-sr">
+                          {usedIn.length > 0 ? `Used in ${usedIn.join(", ")}.` : "Not linked to a featured project."}
+                        </span>
                       )}
                     </li>
                   );
