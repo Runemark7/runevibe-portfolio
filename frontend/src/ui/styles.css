@@ -1413,21 +1413,11 @@ a:hover > .rv-arrow--out {
   transition: box-shadow 0.2s var(--rv-ease);
 }
 
-.rv-toggle-num {
-  font-family: var(--rv-mono);
-  font-size: 0.6875rem;
-  color: var(--rv-muted);
-}
-
 .rv-toggle.pf-v6-c-button[aria-pressed="true"] {
   --pf-v6-c-button--m-plain--Color: var(--rv-accent);
   --pf-v6-c-button--m-plain--hover--Color: var(--rv-accent);
   box-shadow: inset 3px 0 0 var(--rv-accent);
   font-weight: 700;
-}
-
-.rv-toggle[aria-pressed="true"] .rv-toggle-num {
-  color: var(--rv-accent);
 }
 
 .rv-heat-groups {
@@ -1441,41 +1431,13 @@ a:hover > .rv-arrow--out {
   margin-bottom: 2.25rem;
 }
 
-.rv-heat-head {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: 0.4rem;
-  border-bottom: 2px solid var(--rv-ink);
-}
-
 .rv-heat-title {
   margin: 0;
+  padding-bottom: 0.4rem;
+  border-bottom: 2px solid var(--rv-ink);
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-}
-
-.rv-heat-cols,
-.rv-heat-cells {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: 1rem;
-  gap: 3px;
-  flex: none;
-}
-
-.rv-heat-cols {
-  font-family: var(--rv-mono);
-  font-size: 0.5625rem;
-  color: var(--rv-muted);
-  text-align: center;
-}
-
-.rv-heat-cols .is-focus {
-  color: var(--rv-accent);
-  font-weight: 500;
 }
 
 .rv-heat-rows {
@@ -1484,7 +1446,6 @@ a:hover > .rv-arrow--out {
 }
 
 .rv-heat-row {
-  --rv-weight: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1496,30 +1457,7 @@ a:hover > .rv-arrow--out {
 
 .rv-heat-name {
   min-width: 0;
-  font-weight: calc(420 + var(--rv-weight) * 300);
   letter-spacing: -0.01em;
-}
-
-.rv-heat-cells span {
-  width: 1rem;
-  height: 1rem;
-  border: 1px solid var(--rv-line-2);
-  transition:
-    background-color 0.25s var(--rv-ease),
-    border-color 0.25s var(--rv-ease);
-}
-
-.rv-heat-cells .is-on {
-  background: var(--rv-ink-2);
-  border-color: var(--rv-ink-2);
-}
-
-.rv-heat-cells .is-focus {
-  border-color: var(--rv-accent);
-}
-
-.rv-heat-cells .is-on.is-focus {
-  background: var(--rv-accent);
 }
 
 .rv-heat-driver {
