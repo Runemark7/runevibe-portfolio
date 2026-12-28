@@ -66,15 +66,13 @@ frontend:
 ## Ingress
 ingress:
   enabled: true
-  className: nginx
+  className: traefik
   hosts:
     - runevibe.se
     - www.runevibe.se
   tlsSecretName: runevibe-portfolio-tls
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
-    nginx.ingress.kubernetes.io/ssl-redirect: "true"
-    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
 
 ## Secret that already exists in the namespace. Key: DATABASE_URL.
 ## The value is not stored in this chart.
