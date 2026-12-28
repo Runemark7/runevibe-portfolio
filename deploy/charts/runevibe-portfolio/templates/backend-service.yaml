@@ -4,7 +4,7 @@ metadata:
   name: {{ include "runevibe-portfolio.fullname" . }}-backend
   labels:
     {{- include "runevibe-portfolio.labels" . | nindent 4 }}
-    {{- include "runevibe-portfolio.backend.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
 spec:
   selector:
     {{- include "runevibe-portfolio.backend.selectorLabels" . | nindent 4 }}

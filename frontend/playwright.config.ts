@@ -8,7 +8,11 @@ export default defineConfig({
   use: {
     baseURL: "http://127.0.0.1:4173",
     viewport: { width: 390, height: 844 },
-    ...(chrome ? { launchOptions: { executablePath: chrome } } : {}),
+    launchOptions: {
+      // Only the local preview server resolves. External hosts fail.
+      args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1"],
+      ...(chrome ? { executablePath: chrome } : {}),
+    },
   },
   webServer: {
     command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",

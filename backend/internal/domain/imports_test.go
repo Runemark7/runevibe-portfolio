@@ -24,10 +24,6 @@ func TestDomainDoesNotImportInfrastructure(t *testing.T) {
 	forbidden := []string{
 		"net/http",
 		"database/sql",
-		"pgx",
-		"chi",
-		"migrate",
-		"patternfly",
 	}
 	for _, entry := range entries {
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".go") || strings.HasSuffix(entry.Name(), "_test.go") {
@@ -40,6 +36,10 @@ func TestDomainDoesNotImportInfrastructure(t *testing.T) {
 		}
 		for _, imp := range parsed.Imports {
 			value := strings.Trim(imp.Path.Value, `"`)
+			// Only standard library paths have no dot in the first element.
+			if first, _, _ := strings.Cut(value, "/"); strings.Contains(first, ".") {
+				t.Errorf("%s imports %s, which is not in the standard library", entry.Name(), value)
+			}
 			for _, bad := range forbidden {
 				if strings.Contains(value, bad) {
 					t.Errorf("%s imports %s", entry.Name(), value)

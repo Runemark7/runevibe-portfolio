@@ -23,6 +23,8 @@ make check-generated
 
 `make test` for the Postgres adapter needs `DATABASE_URL`. Compose publishes Postgres on `localhost:5432` with the URL in `.env.example`. CI sets `REQUIRE_DB=1` so a missing database fails the job instead of skipping.
 
+Those tests drop the `public` schema, so they refuse any host except `localhost` and `127.0.0.1`. `make lint` needs Helm for the chart check. External network calls fail in every test suite.
+
 ## Layout
 
 - `api/openapi.yaml` — contract
