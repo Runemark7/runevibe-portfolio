@@ -21,7 +21,7 @@ const projects = [
   }),
 );
 
-const agents = ["Chief of Staff", "Paper Trader", "Democracy Tracker", "Apartment Finder", "Parking watcher", "Portfolio"].map(
+const agents = ["Chief of Staff", "Paper Trader", "Democracy Tracker", "Apartment Finder", "Parking watcher", "Portfolio", "Builder", "Reviewer"].map(
   (name, index) => ({
     slug: index === 0 ? "chief-of-staff" : name.toLowerCase().replace(/\s+/g, "-"),
     name,
@@ -34,7 +34,7 @@ const agents = ["Chief of Staff", "Paper Trader", "Democracy Tracker", "Apartmen
 const steps = ["grill-me", "to-spec", "to-tickets", "implement-tdd", "code-review", "pr"].map((slug, index) => ({
   slug,
   name: slug === "implement-tdd" ? "implement/tdd" : slug,
-  summary: "Cursor cloud agents open the pull request. A code review, by Alexander or a review agent, happens before merge.",
+  summary: "Builder opens the pull request through Claude Code. Reviewer, an independent agent, does the code review and merges it.",
   sortOrder: index + 1,
 }));
 

@@ -188,7 +188,7 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(workflow.Agents) != 6 || len(workflow.Steps) != 6 {
+	if len(workflow.Agents) != 8 || len(workflow.Steps) != 6 {
 		t.Fatalf("workflow agents=%d steps=%d", len(workflow.Agents), len(workflow.Steps))
 	}
 	for i, agent := range workflow.Agents {
@@ -206,6 +206,8 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 	if strings.Contains(workflow.Summary, "Alexander reviews") || !strings.Contains(workflow.Summary, "code review") {
 		t.Fatalf("workflow summary: %s", workflow.Summary)
 	}
+
+	assertBuilderAndReviewer(t, repo, true)
 
 	missing, err := repo.ProjectBySlug(ctx, "not-a-project")
 	if !errors.Is(err, ports.ErrNotFound) || missing.Slug != "" {
@@ -281,6 +283,12 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertPaperTrading(t, projects[1], paperTradingLibrary251)
+
+	bodies := map[string]string{"riksdagskollen": projects[0].Body, "halmstad-homes": projects[3].Body}
+	if err := m.Steps(-1); err != nil {
+		t.Fatalf("down from the Builder and Reviewer copy: %v", err)
+	}
+	assertBuilderAndReviewer(t, repo, false)
 
 	if err := m.Steps(-1); err != nil {
 		t.Fatalf("down from the main project and retired DealRadar copy: %v", err)
@@ -500,7 +508,7 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	assertPaperTrading(t, projects[2], paperTradingMint)
 
-	if err := m.Steps(17); err != nil {
+	if err := m.Steps(18); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -509,6 +517,10 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	assertPaperTrading(t, projects[1], paperTradingLibrary251)
 	assertDealRadarRetired(t, projects[2])
+	assertBuilderAndReviewer(t, repo, true)
+	if projects[0].Body != bodies["riksdagskollen"] || projects[3].Body != bodies["halmstad-homes"] {
+		t.Fatal("down and up changed a project body")
+	}
 	if projects[0].Facts[0].Value != "3,957,311 as of 2026-10-24 (about 4 million)" {
 		t.Fatalf("riksdag fact changed: %+v", projects[0].Facts)
 	}
@@ -593,6 +605,51 @@ func assertDemocracyTracker(t *testing.T, agents []domain.Agent, name string) {
 		}
 	}
 	t.Fatal("democracy tracker agent missing")
+}
+
+// assertBuilderAndReviewer checks the 000021 copy: present after up, gone after down.
+func assertBuilderAndReviewer(t *testing.T, repo *Repository, want bool) {
+	t.Helper()
+	ctx := context.Background()
+	workflow, err := repo.Workflow(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	projects, err := repo.Projects(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	notes, err := repo.Infra(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var agents, infra string
+	for _, agent := range workflow.Agents {
+		agents += agent.Name + " "
+	}
+	for _, note := range notes {
+		infra += note.Summary + " "
+	}
+	flow := workflow.Summary + " " + workflow.Steps[5].Summary
+	for _, check := range []struct{ text, phrase string }{
+		{agents, "Builder Reviewer"},
+		{workflow.Summary, "dev-workflow and ponytail"},
+		{workflow.Summary, "merges them"},
+		{workflow.Steps[5].Summary, "Claude Code"},
+		{projects[0].Body, "/nya-lagar"},
+		{projects[0].Body, "Riksdagsåret 2026 i siffror"},
+		{projects[3].Body, "final sale prices"},
+		{projects[3].Body, "price-change view"},
+		{projects[3].Body, "sold comparables"},
+		{infra, "Traefik is the ingress controller"},
+	} {
+		if strings.Contains(check.text, check.phrase) != want {
+			t.Fatalf("contains %q = %t, want %t: %s", check.phrase, !want, want, check.text)
+		}
+	}
+	if strings.Contains(flow, "Cursor cloud agents") == want {
+		t.Fatalf("workflow names Cursor cloud agents = %t: %s", want, flow)
+	}
 }
 
 func factValue(project domain.Project, label string) string {
