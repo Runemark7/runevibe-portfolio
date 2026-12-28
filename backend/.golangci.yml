@@ -1,0 +1,21 @@
+version: "2"
+linters:
+  # Adds to the standard set: errcheck, govet, ineffassign, staticcheck, unused.
+  enable:
+    - forbidigo
+  settings:
+    forbidigo:
+      analyze-types: true
+      forbid:
+        # `make test-backend` blocks external HTTP through a dead proxy. These bypass it.
+        - pattern: ^net\.(Dial.*|Dialer)$
+          msg: Tests must not open external connections. Use httptest or a fake port.
+        - pattern: ^http\.Transport$
+          msg: A custom transport skips the test proxy guard. Use httptest or a fake port.
+  exclusions:
+    rules:
+      - path-except: _test\.go$
+        linters: [forbidigo]
+formatters:
+  enable:
+    - gofmt

@@ -4,7 +4,7 @@ metadata:
   name: {{ include "runevibe-portfolio.fullname" . }}-backend
   labels:
     {{- include "runevibe-portfolio.labels" . | nindent 4 }}
-    {{- include "runevibe-portfolio.backend.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: backend
 spec:
   replicas: {{ .Values.backend.replicas }}
   revisionHistoryLimit: 2
@@ -15,7 +15,7 @@ spec:
     metadata:
       labels:
         {{- include "runevibe-portfolio.labels" . | nindent 8 }}
-        {{- include "runevibe-portfolio.backend.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: backend
     spec:
       automountServiceAccountToken: false
       {{- with .Values.backend.imagePullSecrets }}

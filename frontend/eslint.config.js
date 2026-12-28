@@ -9,7 +9,7 @@ export default tseslint.config(
     ignores: ["dist", "src/api/schema.d.ts"],
   },
   {
-    files: ["src/**/*.{ts,tsx}"],
+    files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: {
       ecmaVersion: 2022,
@@ -25,6 +25,19 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
+      "no-restricted-syntax": [
+        "error",
+        // Only files that declare a class. Components and hooks stay functions.
+        ...["FunctionDeclaration", "VariableDeclaration > VariableDeclarator[init.type=/^(ArrowFunction|Function)Expression$/]"].flatMap(
+          (helper) =>
+            ["Program:has(ClassDeclaration) > ", "Program:has(ClassDeclaration) > ExportNamedDeclaration > "].map(
+              (scope) => ({
+                selector: `${scope}${helper}[id.name=/^(?!use[A-Z])[a-z]/]`,
+                message: "This file declares a class. Make the helper a static method of it.",
+              }),
+            ),
+        ),
       ],
     },
   },

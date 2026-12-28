@@ -780,9 +780,18 @@ func openSeeded(t *testing.T) *Repository {
 		t.Skip("DATABASE_URL not set")
 	}
 
+	cfg, err := pgxpool.ParseConfig(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// This helper drops the public schema, so it must never reach a remote database.
+	if host := cfg.ConnConfig.Host; host != "localhost" && host != "127.0.0.1" {
+		t.Fatalf("DATABASE_URL host must be localhost or 127.0.0.1, got %q", host)
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	t.Cleanup(cancel)
-	pool, err := pgxpool.New(ctx, url)
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
