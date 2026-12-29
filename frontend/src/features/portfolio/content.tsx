@@ -507,7 +507,7 @@ export function WorkflowDiagram({ workflow }: { workflow: Workflow }) {
         <FleetDiagram agents={workflow.agents} />
       </div>
       <div className="rv-agents-block">
-        <h3 className="rv-subhead">Coding workflow</h3>
+        <h3 className="rv-subhead">Agent workflow</h3>
         <WorkflowRail steps={workflow.steps} />
       </div>
     </div>

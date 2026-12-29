@@ -142,44 +142,35 @@ export function FleetDiagram({ agents }: { agents: Agent[] }) {
 }
 
 const GLYPHS: Record<string, ReactNode> = {
-  "grill-me": (
+  "product-owner": (
     <>
-      <path d="M11.5 11.5a4.5 4.5 0 1 1 6.6 4c-1.3.7-2.1 1.6-2.1 3.1v1.2" />
-      <circle cx="16" cy="24.5" r="0.6" />
+      <circle cx="16" cy="11" r="4.5" />
+      <path d="M7 26c0-5 4-8 9-8s9 3 9 8" />
     </>
   ),
-  "to-spec": (
+  "github-issue": (
     <>
-      <path d="M9 5.5h10l4 4v17H9z" />
-      <path d="M19 5.5v4h4M12.5 14h7M12.5 18h7M12.5 22h4.5" />
+      <circle cx="16" cy="16" r="9.5" />
+      <circle cx="16" cy="16" r="1.5" />
     </>
   ),
-  "to-tickets": (
-    <>
-      <rect x="6" y="12" width="15" height="13" />
-      <path d="M10 8h15v13" />
-      <path d="M9.5 16.5h8M9.5 20.5h5" />
-    </>
-  ),
-  "implement-tdd": (
+  builder: (
     <>
       <path d="M12 6.5c-2.5 0-3 1.3-3 3.5v2.5c0 1.8-.8 3-2.5 3.5 1.7.5 2.5 1.7 2.5 3.5V22c0 2.2.5 3.5 3 3.5" />
       <path d="M20 6.5c2.5 0 3 1.3 3 3.5v2.5c0 1.8.8 3 2.5 3.5-1.7.5-2.5 1.7-2.5 3.5V22c0 2.2-.5 3.5-3 3.5" />
       <path d="M13.5 16.5l2 2 3.5-4.5" />
     </>
   ),
-  "code-review": (
+  reviewer: (
     <>
       <circle cx="14" cy="14" r="7" />
       <path d="M19 19l6.5 6.5M11 14h6" />
     </>
   ),
-  pr: (
+  "argo-cd": (
     <>
-      <circle cx="10" cy="8" r="2.5" />
-      <circle cx="10" cy="24" r="2.5" />
-      <circle cx="22" cy="24" r="2.5" />
-      <path d="M10 10.5v11M10 13c0 5.5 12 3.5 12 8.5" />
+      <path d="M16 20V6M11 11l5-5 5 5" />
+      <path d="M7 18v8h18v-8" />
     </>
   ),
 };
@@ -218,7 +209,7 @@ export function WorkflowRail({ steps }: { steps: Step[] }) {
           );
         })}
       </svg>
-      <ol className="rv-steps" aria-label="Coding workflow" style={{ ["--rv-steps" as string]: steps.length }}>
+      <ol className="rv-steps" aria-label="Agent workflow" style={{ ["--rv-steps" as string]: steps.length }}>
         {steps.map((step, index) => (
           <li key={step.slug} className={index === steps.length - 1 ? "rv-step rv-step--last" : "rv-step"}>
             <span className="rv-step-node" aria-hidden="true">
