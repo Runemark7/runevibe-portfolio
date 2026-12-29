@@ -4,7 +4,7 @@ backend:
   image:
     repository: ghcr.io/runemark7/runevibe-portfolio-api
     pullPolicy: Always
-    tag: 5b98741218120d5a5a2583d82c9358a68fae2ba3
+    tag: d5b689534dc1e5ed8b89ec6ba32b231b840539c9
   imagePullSecrets:
     - name: ghcr-pull-secret
   env:
@@ -17,7 +17,7 @@ frontend:
   image:
     repository: ghcr.io/runemark7/runevibe-portfolio-frontend
     pullPolicy: Always
-    tag: 5b98741218120d5a5a2583d82c9358a68fae2ba3
+    tag: d5b689534dc1e5ed8b89ec6ba32b231b840539c9
   imagePullSecrets:
     - name: ghcr-pull-secret
 ingress:
