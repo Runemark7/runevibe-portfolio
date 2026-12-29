@@ -29,12 +29,16 @@ A Skill used as the everyday desktop. It has no Usage.
 _Avoid_: project link, years of experience
 
 **Workflow**:
-A repeatable way of working. Here, the ordered coding steps from questioning an idea through a pull request.
+A repeatable way of working. Here, the ordered steps from a Product Owner's issue through review to deploy.
 _Avoid_: pipeline, CI job
 
 **Agent**:
 A specialised AI assistant that owns one Project or one job and coordinates with the other agents.
 _Avoid_: chatbot widget, model, bot account
+
+**Product Owner**:
+The role of the Agent that owns one Project: it files that Project's issues and never writes code.
+_Avoid_: project manager, planner
 
 **Fleet**:
 The set of Agents.

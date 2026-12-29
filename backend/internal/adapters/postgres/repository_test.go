@@ -188,7 +188,7 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(workflow.Agents) != 8 || len(workflow.Steps) != 6 {
+	if len(workflow.Agents) != 8 || len(workflow.Steps) != 5 {
 		t.Fatalf("workflow agents=%d steps=%d", len(workflow.Agents), len(workflow.Steps))
 	}
 	for i, agent := range workflow.Agents {
@@ -197,17 +197,7 @@ func TestSeedMatchesPortfolioRules(t *testing.T) {
 		}
 	}
 	assertDemocracyTracker(t, workflow.Agents, "Riksdagsloggen")
-	if workflow.Steps[0].Name != "grill-me" || workflow.Steps[5].Name != "pr" {
-		t.Fatalf("steps: %+v", workflow.Steps)
-	}
-	if strings.Contains(workflow.Steps[5].Summary, "Alexander reviews it") || !strings.Contains(workflow.Steps[5].Summary, "code review") {
-		t.Fatalf("pr step: %s", workflow.Steps[5].Summary)
-	}
-	if strings.Contains(workflow.Summary, "Alexander reviews") || !strings.Contains(workflow.Summary, "code review") {
-		t.Fatalf("workflow summary: %s", workflow.Summary)
-	}
-
-	assertBuilderAndReviewer(t, repo, true)
+	assertAgentTeamFlow(t, repo, true)
 
 	missing, err := repo.ProjectBySlug(ctx, "not-a-project")
 	if !errors.Is(err, ports.ErrNotFound) || missing.Slug != "" {
@@ -285,6 +275,12 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	assertPaperTrading(t, projects[1], paperTradingLibrary251)
 
 	bodies := map[string]string{"riksdagskollen": projects[0].Body, "halmstad-homes": projects[3].Body}
+	if err := m.Steps(-1); err != nil {
+		t.Fatalf("down from the agent team flow: %v", err)
+	}
+	assertAgentTeamFlow(t, repo, false)
+	assertBuilderAndReviewer(t, repo, true)
+
 	if err := m.Steps(-1); err != nil {
 		t.Fatalf("down from the Builder and Reviewer copy: %v", err)
 	}
@@ -508,7 +504,7 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	assertPaperTrading(t, projects[2], paperTradingMint)
 
-	if err := m.Steps(18); err != nil {
+	if err := m.Steps(19); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	projects, err = repo.Projects(ctx)
@@ -517,7 +513,7 @@ func TestPaperTradingLibraryMigrationRoundTrip(t *testing.T) {
 	}
 	assertPaperTrading(t, projects[1], paperTradingLibrary251)
 	assertDealRadarRetired(t, projects[2])
-	assertBuilderAndReviewer(t, repo, true)
+	assertAgentTeamFlow(t, repo, true)
 	if projects[0].Body != bodies["riksdagskollen"] || projects[3].Body != bodies["halmstad-homes"] {
 		t.Fatal("down and up changed a project body")
 	}
@@ -605,6 +601,50 @@ func assertDemocracyTracker(t *testing.T, agents []domain.Agent, name string) {
 		}
 	}
 	t.Fatal("democracy tracker agent missing")
+}
+
+// assertAgentTeamFlow checks the 000022 copy: present after up, replaced by the old steps after down.
+func assertAgentTeamFlow(t *testing.T, repo *Repository, want bool) {
+	t.Helper()
+	workflow, err := repo.Workflow(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	text := workflow.Summary
+	for i, step := range workflow.Steps {
+		if step.SortOrder != i+1 {
+			t.Fatalf("step %d: %+v", i, step)
+		}
+		names = append(names, step.Name)
+		text += " " + step.Summary
+	}
+	for _, agent := range workflow.Agents {
+		text += " " + agent.Summary
+	}
+	wantNames := "grill-me, to-spec, to-tickets, implement/tdd, code-review, pr"
+	if want {
+		wantNames = "Product Owner, GitHub issue, Builder, Reviewer, Argo CD"
+	}
+	if got := strings.Join(names, ", "); got != wantNames {
+		t.Fatalf("steps = %s, want %s", got, wantNames)
+	}
+	for _, phrase := range []string{
+		"P0, P1, P2, then ready-for-agent",
+		"read-only review",
+		"only when CI is green",
+		"at most 2 fix rounds",
+		"Grok Build",
+		"Event-driven: every step is woken by a GitHub event or a finished job. Nothing polls.",
+	} {
+		if strings.Contains(text, phrase) != want {
+			t.Fatalf("contains %q = %t, want %t: %s", phrase, !want, want, text)
+		}
+	}
+	// Public copy never says where the agents run.
+	if strings.Contains(text, "workstation") == want {
+		t.Fatalf("workflow names the workstation = %t: %s", want, text)
+	}
 }
 
 // assertBuilderAndReviewer checks the 000021 copy: present after up, gone after down.

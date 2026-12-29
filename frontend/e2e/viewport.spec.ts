@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 const projects = [
@@ -31,14 +32,40 @@ const agents = ["Chief of Staff", "Paper Trader", "Democracy Tracker", "Apartmen
   }),
 );
 
-const steps = ["grill-me", "to-spec", "to-tickets", "implement-tdd", "code-review", "pr"].map((slug, index) => ({
-  slug,
-  name: slug === "implement-tdd" ? "implement/tdd" : slug,
-  summary: "Builder opens the pull request through Claude Code. Reviewer, an independent agent, does the code review and merges it.",
-  sortOrder: index + 1,
-}));
+const steps = [
+  {
+    slug: "product-owner",
+    name: "Product Owner",
+    summary:
+      "One per project. Watches the news and the project, and takes requests from Alexander in chat. Files GitHub issues from a fixed template: Goal, Scope, Done-when, Verification. Never writes code.",
+  },
+  {
+    slug: "github-issue",
+    name: "GitHub issue",
+    summary:
+      "Carries a priority label: P0, P1, P2, or ready-for-agent. The label is the trigger.",
+  },
+  {
+    slug: "builder",
+    name: "Builder",
+    summary:
+      "Woken by a new labelled issue or a merge. Picks the next issue by priority: P0, P1, P2, then ready-for-agent. Uses Claude Code for UI and Grok Build for backend and CI. A redesign starts with a mockup and waits for Alexander's OK. Opens the pull request as Alexander and never merges it.",
+  },
+  {
+    slug: "reviewer",
+    name: "Reviewer",
+    summary:
+      "Independent and woken by a new pull request. Runs a read-only review. Squash-merges only when CI is green and nothing blocks. Otherwise the findings go back to Builder, for at most 2 fix rounds. Product and redesign decisions wait for Alexander.",
+  },
+  {
+    slug: "argo-cd",
+    name: "Argo CD",
+    summary:
+      "Deploys main to k3s.",
+  },
+].map((step, index) => ({ ...step, sortOrder: index + 1 }));
 
-test("document width matches the viewport at 390px", async ({ page }) => {
+test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     const payloads: Record<string, unknown> = {
@@ -110,20 +137,55 @@ test("document width matches the viewport at 390px", async ({ page }) => {
 
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Alexander Runemark" })).toBeVisible();
-  await expect(page.getByText("Daily driver")).toBeVisible();
-  await expect(page.getByRole("link", { name: /See the work/ })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Coding workflow" }).getByRole("listitem")).toHaveCount(6);
-  await expect(page.getByText("TODO")).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /LinkedIn/ })).toHaveCount(0);
+});
 
-  const metrics = await page.evaluate(() => ({
-    innerWidth: window.innerWidth,
-    scrollWidth: document.documentElement.scrollWidth,
-    clientWidth: document.documentElement.clientWidth,
-  }));
-  // scrollbar-gutter: stable can make scrollWidth a few pixels under clientWidth.
-  // The failure is content wider than the viewport.
-  expect(metrics.innerWidth).toBe(390);
-  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
-  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+for (const width of [375, 390]) {
+  test(`document width matches the viewport at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.getByText("Daily driver")).toBeVisible();
+    await expect(page.getByRole("link", { name: /See the work/ })).toBeVisible();
+    await expect(page.getByText("TODO")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /LinkedIn/ })).toHaveCount(0);
+
+    const metrics = await page.evaluate(() => ({
+      innerWidth: window.innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    // scrollbar-gutter: stable can make scrollWidth a few pixels under clientWidth.
+    // The failure is content wider than the viewport.
+    expect(metrics.innerWidth).toBe(width);
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+  });
+}
+
+test("agent workflow is a legible vertical list at 375px", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 844 });
+  const items = page.getByRole("list", { name: "Agent workflow" }).getByRole("listitem");
+  await expect(items.getByRole("heading")).toHaveText(steps.map((step) => step.name));
+
+  const boxes = await items.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const { left, right, top, bottom } = node.getBoundingClientRect();
+      const fontSizes = [...node.querySelectorAll("span:not([aria-hidden]), h4, p")].map((el) =>
+        parseFloat(getComputedStyle(el).fontSize),
+      );
+      return { left, right, top, bottom, minFont: Math.min(...fontSizes) };
+    }),
+  );
+  boxes.forEach((box, index) => {
+    expect(box.left).toBe(boxes[0].left);
+    expect(box.right).toBeLessThanOrEqual(375);
+    expect(box.minFont).toBeGreaterThanOrEqual(13);
+    if (index > 0) expect(box.top).toBeGreaterThanOrEqual(boxes[index - 1].bottom);
+  });
+});
+
+test("home page has no WCAG 2.2 AA violations", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 844 });
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(violations).toEqual([]);
 });

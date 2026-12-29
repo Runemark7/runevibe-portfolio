@@ -1264,6 +1264,10 @@ a:hover > .rv-arrow--out {
     background: var(--rv-surface);
   }
 
+  .rv-step-index {
+    font-size: 0.8125rem;
+  }
+
   .rv-step-node svg {
     width: 1.75rem;
     height: 1.75rem;

@@ -67,8 +67,8 @@ const workflow: Workflow = {
     { slug: "portfolio", name: "Portfolio", owns: "This portfolio", summary: "Owns this site.", sortOrder: 2 },
   ],
   steps: [
-    { slug: "grill-me", name: "grill-me", summary: "Question the idea.", sortOrder: 1 },
-    { slug: "pr", name: "pr", summary: "Open the pull request.", sortOrder: 2 },
+    { slug: "product-owner", name: "Product Owner", summary: "Files issues.", sortOrder: 1 },
+    { slug: "builder", name: "Builder", summary: "Opens the pull request.", sortOrder: 2 },
   ],
 };
 
